@@ -25,7 +25,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "tsx --test src/**/__tests__/*.test.ts",
+    "test": "tsx --test src/**/__tests__/*.test.ts supabase/functions/_shared/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "private": true
