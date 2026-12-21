@@ -3,8 +3,9 @@
 Medication-adherence app for patients after a coronary stent (PCI). Expo (React Native) + TypeScript;
 one codebase for iPhone, Android and web.
 
-Status: **Milestone 1** — the patient app works on its own, with data saved on the phone and real
-local reminders. Accounts and support-person texts come in milestone 2.
+Status: **Milestone 1 done** — the patient app works on its own, with data saved on the phone and real
+local reminders, in English and Hebrew (right-to-left). **Milestone 2 backend written** (see
+`docs/BACKEND.md`), not deployed yet.
 
 ## Try it on your phone (no build needed)
 
@@ -12,12 +13,15 @@ local reminders. Accounts and support-person texts come in milestone 2.
 2. On a computer with Node 20+: `npm install`, then `npx expo start`.
 3. Scan the QR code with the phone camera (iPhone) or the Expo Go app (Android).
 
-Web preview: `npx expo start --web`.
+Web preview: `npx expo start --web`. Tests: `npm test`. Type check: `npm run typecheck`.
 
 ## What's in it
 
-- First-run setup: pick post-PCI medicines (DAPT, beta blocker, ACE/ARB, statin), dose and time chips,
-  health fund, hospital, optional support person, notification permission.
+- First-run setup: language, then medicines: post-PCI groups first (DAPT, beta blocker, ACE/ARB, statin),
+  more groups on request (anticoagulants, heart failure, diuretics, blood pressure, cholesterol, rhythm,
+  angina, stomach protection, diabetes), search by generic or Israeli brand name, and "add my own" for
+  anything not listed. Dose and time chips, health fund, hospital, optional support person, notification permission.
+- Critical medicines: antiplatelets and anticoagulants by default; any medicine can be marked critical.
 - Today: checklist grouped by time; statuses (due / not ticked / missed) using the critical vs other grace times.
 - Reminders: one notification per dose time, plus a follow-up 30 min later listing what is still unticked.
   Planned a few days ahead (iOS allows 64 pending), re-planned whenever the app opens or anything changes.
@@ -40,5 +44,5 @@ and Apple / Google developer accounts for store builds. Bundle id placeholder: `
 ## Known gaps (tracked in the plan)
 
 - Pharmacies are placeholders; HMO numbers unverified.
-- English only; Hebrew/RTL in milestone 3.
+- Hebrew wording and the drug list/brands need clinical review.
 - iOS may not dial `*` short codes from a link; the number is shown to dial by hand.
