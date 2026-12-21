@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
 import { AppState, freshState } from './domain/model';
 import { planReminders } from './domain/schedule';
+import { makeT } from './i18n';
 
 const KEY = 'omm-state-v1';
 
@@ -66,7 +67,7 @@ export function syncReminders(state: AppState) {
       const perm = await Notifications.getPermissionsAsync();
       if (!perm.granted) return;
       await Notifications.cancelAllScheduledNotificationsAsync();
-      for (const r of planReminders(state, new Date())) {
+      for (const r of planReminders(state, new Date(), makeT(state.lang))) {
         await Notifications.scheduleNotificationAsync({
           identifier: r.id,
           content: { title: r.title, body: r.body, data: r.data, sound: true },

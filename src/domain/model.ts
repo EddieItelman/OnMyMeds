@@ -1,5 +1,5 @@
 // Pure app logic: no React, no device APIs. Easy to test and to reuse on a server later.
-import { CATALOG_BY_ID, MedClass } from './catalog';
+import { CATALOG_BY_ID, CRITICAL_CLASSES, displayName, MedClass } from './catalog';
 
 export type Med = {
   id: string;
@@ -11,12 +11,6 @@ export type Med = {
 };
 
 export type MissReason = 'forgot' | 'none' | 'side' | 'other';
-export const REASON_LABEL: Record<MissReason, string> = {
-  forgot: 'forgot',
-  none: 'no pills',
-  side: 'side effects',
-  other: 'other reason',
-};
 
 export type DoseEntry = { taken?: boolean; at?: string; reason?: MissReason };
 
@@ -30,6 +24,7 @@ export type Buddy = {
 
 export type AppState = {
   version: 1;
+  lang: 'en' | 'he';
   setupDone: boolean;
   meds: Med[];
   // log[YYYY-MM-DD][medId@HH:MM]
@@ -40,11 +35,10 @@ export type AppState = {
   snooze: Record<string, number>; // `${day}|${doseKey}` -> epoch ms of the extra reminder
 };
 
-export const DEFAULT_HOSPITAL = 'the hospital where you had your stent';
-
 export function freshState(): AppState {
   return {
     version: 1,
+    lang: 'en',
     setupDone: false,
     meds: [],
     log: {},
@@ -107,15 +101,13 @@ export function groupByTime(ds: Dose[]): [string, Dose[]][] {
   return [...g.entries()];
 }
 
-export type DoseStatus = { kind: 'ok' | 'due' | 'late' | 'over'; text: string };
+export type DoseStatus = { kind: 'ok' | 'due' | 'late' | 'over'; time: string; reason?: MissReason };
 
 export function doseStatus(d: Dose, entry: DoseEntry | undefined, nowMin: number, buddy: Buddy): DoseStatus {
-  if (entry?.taken) return { kind: 'ok', text: 'Taken at ' + entry.at };
-  if (nowMin < d.min) return { kind: 'due', text: 'Due ' + d.time };
-  const grace = (d.med.critical ? buddy.critGrace : buddy.grace) || 120;
-  const reason = entry?.reason ? ' · ' + REASON_LABEL[entry.reason] : '';
-  if (nowMin >= d.min + grace) return { kind: 'over', text: 'Missed since ' + d.time + reason };
-  return { kind: 'late', text: 'Not ticked yet (' + d.time + ')' + reason };
+  if (entry?.taken) return { kind: 'ok', time: entry.at || d.time };
+  if (nowMin < d.min) return { kind: 'due', time: d.time };
+  const grace = (d.med.critical ? buddy.critGrace : buddy.grace) || 120; // "Never" still shows as missed after 2 h
+  return { kind: nowMin >= d.min + grace ? 'over' : 'late', time: d.time, reason: entry?.reason };
 }
 
 export function takenCount(ds: Dose[], dayLog: Record<string, DoseEntry> | undefined) {
@@ -139,11 +131,11 @@ export function medsFromPicks(picks: Record<string, { dose: string; times: strin
     const c = CATALOG_BY_ID[id];
     return {
       id,
-      name: c.name,
+      name: displayName(c),
       dose: pk.dose,
       cls: c.cls,
       times: pk.times.length ? [...pk.times].sort() : c.times,
-      critical: c.cls === 'dapt',
+      critical: CRITICAL_CLASSES.includes(c.cls),
     };
   });
 }

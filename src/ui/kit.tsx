@@ -1,5 +1,6 @@
 // Shared look and small building blocks.
 import React from 'react';
+import { isRTL, useI18n } from '../i18n';
 import { Pressable, StyleSheet, Switch, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 
 export const C = {
@@ -74,12 +75,18 @@ export function Chip(p: { label: string; on: boolean; onPress: () => void }) {
   );
 }
 
-export function Field(p: TextInputProps & { label: string }) {
-  const { label, style, ...rest } = p;
+export function Field(p: TextInputProps & { label: string; hideLabel?: boolean }) {
+  const { label, hideLabel, style, ...rest } = p;
+  const { lang } = useI18n();
   return (
     <View>
-      <Text style={s.label}>{label}</Text>
-      <TextInput accessibilityLabel={label} placeholderTextColor="#a8979c" style={[s.input, style]} {...rest} />
+      {hideLabel ? null : <Text style={s.label}>{label}</Text>}
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor="#a8979c"
+        style={[s.input, { textAlign: isRTL(lang) ? 'right' : 'left' }, style]}
+        {...rest}
+      />
     </View>
   );
 }
@@ -168,7 +175,7 @@ export const s = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: C.brand2,
     justifyContent: 'center',
-    marginRight: 6,
+    marginEnd: 6,
     marginBottom: 6,
   },
   chipTxt: { fontSize: 15, fontWeight: '600', color: C.ink },
@@ -199,7 +206,7 @@ export const s = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#fff',
   },
-  tag: { backgroundColor: C.crit, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1, marginLeft: 6 },
+  tag: { backgroundColor: C.crit, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1, marginStart: 6 },
   tagTxt: { color: '#fff', fontSize: 12, fontWeight: '700' },
   alert: { backgroundColor: C.brand2, borderRadius: 14, padding: 12, marginTop: 12 },
   step: { backgroundColor: C.card, borderRadius: 16, padding: 14, marginTop: 10, flexDirection: 'row', gap: 10 },

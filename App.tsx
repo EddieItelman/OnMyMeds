@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState as RNAppState, Pressable, ScrollView, Text, View } from 'react-native';
+import { AppState as RNAppState, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   getNotificationPermission,
@@ -22,6 +22,7 @@ import {
   takenCount,
   weekHistory,
 } from './src/domain/model';
+import { I18n, isRTL, locale, makeT, StrKey } from './src/i18n';
 import { C } from './src/ui/kit';
 import { Onboarding, SetupResult } from './src/ui/Onboarding';
 import { GetMeds, Meds, Support, Today } from './src/ui/Screens';
@@ -30,12 +31,7 @@ import { WhyMissed } from './src/ui/WhyMissed';
 setupNotificationHandler();
 
 type Tab = 'today' | 'meds' | 'support' | 'help';
-const TABS: [Tab, string][] = [
-  ['today', 'Today'],
-  ['meds', 'My meds'],
-  ['support', 'Support'],
-  ['help', 'Get meds'],
-];
+const TABS: Tab[] = ['today', 'meds', 'support', 'help'];
 
 export default function App() {
   return (
@@ -112,9 +108,23 @@ function Main() {
 
   if (!state) return <View style={{ flex: 1, backgroundColor: C.brand }} />;
 
+  const lang = state.lang || 'en';
+  const t = makeT(lang);
+  const rtl = isRTL(lang);
+  if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+    document.documentElement.lang = lang;
+  }
+  const wrap = (children: React.ReactNode) => (
+    <I18n.Provider value={{ lang, t }}>
+      <View style={{ flex: 1, direction: rtl ? 'rtl' : 'ltr' }}>{children}</View>
+    </I18n.Provider>
+  );
+
   if (!state.setupDone || rerun) {
-    return (
+    return wrap(
       <Onboarding
+        onLang={(l) => update((st) => ({ ...st, lang: l }))}
         initial={state}
         onDone={async (r: SetupResult) => {
           const p = await requestNotificationPermission();
@@ -130,7 +140,7 @@ function Main() {
           setRerun(false);
           setTab('today');
         }}
-      />
+      />,
     );
   }
 
@@ -142,14 +152,18 @@ function Main() {
   const critDue = dueNow.filter((d) => d.med.critical);
   const next = ds.find((d) => nowMin < d.min);
   const msg = critDue.length
-    ? `${critDue.length} critical dose${critDue.length > 1 ? 's' : ''} waiting. Antiplatelets keep your stent open.`
+    ? critDue.length > 1
+      ? t('critWaitingN', { n: critDue.length })
+      : t('critWaiting1')
     : dueNow.length
-      ? `${dueNow.length} dose${dueNow.length > 1 ? 's' : ''} to tick.`
+      ? dueNow.length > 1
+        ? t('toTickN', { n: dueNow.length })
+        : t('toTick1')
       : ds.length && taken === ds.length
-        ? 'All done for today. Well done.'
-        : `You’re on track. Next: ${next?.time || 'tomorrow'}.`;
+        ? t('allDone')
+        : t('onTrack', { t: next?.time || t('tomorrow') });
   const week = weekHistory(state, now);
-  const greet = nowMin < 12 * 60 ? 'Good morning' : nowMin < 18 * 60 ? 'Good afternoon' : 'Good evening';
+  const greet = t(nowMin < 12 * 60 ? 'greet_morning' : nowMin < 18 * 60 ? 'greet_afternoon' : 'greet_evening');
 
   const setEntry = (key: string, fn: (e: AppState['log'][string][string] | undefined) => AppState['log'][string][string] | undefined) =>
     update((st) => {
@@ -162,14 +176,14 @@ function Main() {
 
   const ctx = { state, update, now, today };
 
-  return (
+  return wrap(
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
         <View style={{ backgroundColor: C.brand, paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 24, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={{ color: '#fff', opacity: 0.9 }}>On My Meds</Text>
             <Text style={{ color: '#fff', opacity: 0.9 }}>
-              {now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })} · {fmt(nowMin)}
+              {now.toLocaleDateString(locale(lang), { weekday: 'long', day: 'numeric', month: 'short' })} · {fmt(nowMin)}
             </Text>
           </View>
           <Text accessibilityRole="header" style={{ color: '#fff', fontSize: 32, fontWeight: '800', marginTop: 12 }}>
@@ -181,18 +195,18 @@ function Main() {
               <Text style={{ color: '#fff', fontSize: 26, fontWeight: '800' }}>
                 {taken}/{ds.length}
               </Text>
-              <Text style={{ color: '#fff', fontSize: 11, opacity: 0.85 }}>today</Text>
+              <Text style={{ color: '#fff', fontSize: 11, opacity: 0.85 }}>{t('todayLabel')}</Text>
             </View>
             <Text style={{ color: '#fff', fontSize: 16, flex: 1, fontWeight: critDue.length ? '700' : '400' }}>{msg}</Text>
           </View>
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }} accessibilityLabel="Last 7 days">
+          <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }} accessibilityLabel={t('last7')}>
             {[...week, { date: now, taken, total: ds.length }].map((w, i) => {
               const full = w.taken !== null && w.total > 0 && w.taken >= w.total;
               const part = w.taken !== null && w.taken > 0 && !full;
               return (
                 <View key={i} style={{ flex: 1, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: full ? '#fff' : part ? '#f5a3b2' : 'rgba(255,255,255,.18)', borderWidth: i === 6 ? 2 : 0, borderColor: '#fff' }}>
                   <Text style={{ fontSize: 12, fontWeight: '600', color: full || part ? C.brand : '#fff' }}>
-                    {w.date.toLocaleDateString('en-GB', { weekday: 'short' })}
+                    {w.date.toLocaleDateString(locale(lang), { weekday: 'short' })}
                   </Text>
                 </View>
               );
@@ -225,9 +239,9 @@ function Main() {
       ) : null}
 
       <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line, paddingBottom: insets.bottom }}>
-        {TABS.map(([k, label]) => (
+        {TABS.map((k) => (
           <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ flex: 1, alignItems: 'center', paddingVertical: 14 }}>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: tab === k ? C.brand : C.mute }}>{label}</Text>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: tab === k ? C.brand : C.mute }}>{t(`tab_${k}` as StrKey)}</Text>
             <View style={{ height: 3, width: 24, borderRadius: 2, marginTop: 4, backgroundColor: tab === k ? C.brand : 'transparent' }} />
           </Pressable>
         ))}
@@ -243,17 +257,17 @@ function Main() {
           if (!d) return;
           if (a.type === 'take') {
             setEntry(d.key, (e) => ({ ...e, taken: true, at: fmt(minutesNow(new Date())) }));
-            flash('Ticked. Logged as taken late.');
+            flash(t('tickedLate'));
           } else if (a.type === 'snooze') {
             const at = Date.now() + a.minutes * 60_000;
             update((st) => ({
               ...st,
               snooze: { ...Object.fromEntries(Object.entries(st.snooze).filter(([, t]) => t > Date.now())), [`${today}|${d.key}`]: at },
             }));
-            flash(`Okay, we’ll remind you at ${fmt(minutesNow(new Date(at)))}.`);
+            flash(t('snoozed', { t: fmt(minutesNow(new Date(at))) }));
           }
         }}
       />
-    </View>
+    </View>,
   );
 }
