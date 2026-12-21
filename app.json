@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "On My Meds",
+    "slug": "on-my-meds",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.onmymeds.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#7a0f2b",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.onmymeds.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "onmymeds",
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "color": "#7a0f2b"
+        }
+      ]
+    ],
+    "primaryColor": "#7a0f2b"
+  }
+}
